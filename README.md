@@ -2,9 +2,6 @@
 # NavMend
 
 **Escaping Deadlocks in Continuous Vision-and-Language Navigation**
-
-[中文说明](README.zh-CN.md) · [Run the demo](#quick-start) · [History selection](navmend/ehrs.py) · [Deadlock detection](navmend/monitor.py)
-
 A turn can reveal the doorway an agent needs to find. Repeated turns in the same spot can also leave it cycling through familiar views. NavMend addresses both cases by choosing which observations to keep and checking whether the agent is still making progress.
 
 This repository provides two **standalone inference-time components**. Both run on a CPU without training or loading a navigation model.
