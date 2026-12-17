@@ -1,0 +1,11 @@
+{
+  "dataset": "r2r",
+  "task": "vlnce_task.yaml",
+  "split": "val_unseen",
+  "folder": "R2R_VLNCE_v1-3_preprocessed",
+  "annotations": "val_unseen.json.gz",
+  "ground_truth": "val_unseen_gt.json.gz",
+  "episode_count": 1839,
+  "max_steps": 500,
+  "success_distance_m": 3
+}

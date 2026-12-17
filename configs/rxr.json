@@ -1,0 +1,13 @@
+{
+  "dataset": "rxr",
+  "task": "rxr_vlnce_english_task.yaml",
+  "split": "val_unseen",
+  "folder": "RxR_VLNCE_v0",
+  "annotations": "val_unseen_guide.json.gz",
+  "ground_truth": "val_unseen_guide_gt.json.gz",
+  "episode_count": 1223,
+  "agent_height_m": 0.88,
+  "agent_radius_m": 0.18,
+  "max_steps": 500,
+  "success_distance_m": 3
+}

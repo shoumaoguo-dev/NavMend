@@ -3,7 +3,7 @@
 # Public demo and tests: python -m pip install -r requirements-cpu.txt
 # Evaluation stack: follow docs/environment.md for the Torch installation order,
 # Habitat-Sim / Lab, FlashAttention, s2wrapper and the NumPy compatibility pin.
-# This file documents dependencies. The full evaluator is outside this release.
+# See docs/evaluation.md for the public runner and its scope.
 
 # PyTorch and the vision-language model
 torch==2.3.0

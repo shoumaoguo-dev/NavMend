@@ -6,20 +6,24 @@
 
 A turn can reveal the doorway an agent needs to find. Repeated turns in the same spot can also leave it cycling through familiar views. NavMend addresses both cases by choosing which observations to keep and checking whether the agent is still making progress.
 
-This repository provides two **standalone inference-time components**. Both run on a CPU without training or loading a navigation model.
+The public release supports **R2R-CE and RxR-CE evaluation** with either uniform or event-aware history selection. Both modes record deadlock alerts without overriding the policy's actions. The [evaluation guide](docs/evaluation.md) covers input data, the NaVILA checkout and paired runs.
 
-| Component | Input | Output |
-| --- | --- | --- |
-| Event-aware history retention (EHRS) | RGB observations and executed action labels | Eight ordered frames, including the current view |
-| Multi-scale deadlock monitor | Executed actions and post-action poses | An alert with the step, contributing signals and per-window measurements |
+| Code | What it does |
+| --- | --- |
+| [History selection](navmend/ehrs.py) · [Visual memory](navmend/memory.py) | Pairs pre-action views with actions and selects eight RGB views including the current frame |
+| [Deadlock detection](navmend/monitor.py) · [Recovery queue](navmend/recovery.py) | Combines motion evidence across time scales and provides a separate executor for caller-supplied maneuvers |
+| [NaVILA interface](navmend/navila.py) | Loads an external checkpoint, builds the multimodal prompt and decodes primitive actions |
+| [Data preparation](navmend/datasets.py) · [Configs](configs/) | Selects ordered Val-Unseen episodes and specifies the experiment settings |
+| [Run evaluation](evaluation/run.py) · [Episode loop](evaluation/episode.py) · [Simulator](evaluation/simulator.py) | Executes actions in Habitat and logs post-action pose and alert information |
+| [Metrics](evaluation/metrics.py) · [Visualization](navmend/visualize.py) | Summarizes episode results and renders a trajectory, heading and evidence timeline as SVG |
 
-The full system integrates these components with [NaVILA](https://github.com/AnjieCheng/NaVILA). The recovery controller, visual history reset, policy integration, training code, checkpoints and benchmark runners are outside this release. The examples reproduce component behavior only.
+The automatic recovery policy, post-alert memory reconstruction, training code, data and model weights are outside this release. The public runner measures the selected sampling policy with passive monitoring. It cannot reproduce the full recovery results below.
 
 ## Quick start
 
 | Goal | Dependencies |
 | --- | --- |
-| Run both components, the demo and the tests | [requirements-cpu.txt](requirements-cpu.txt) contains NumPy and Pillow. |
+| Run the CPU demo, data checks and tests | [requirements-cpu.txt](requirements-cpu.txt) contains NumPy and Pillow. |
 | Inspect the Linux environment used for the full experiments | [requirements.txt](requirements.txt) pins 74 packages. The [setup guide](docs/environment.md) covers CUDA, Habitat and compatibility adjustments. |
 
 Use a fresh Python 3.10 environment for the CPU demo. Run these commands from the repository root.
@@ -27,10 +31,11 @@ Use a fresh Python 3.10 environment for the CPU demo. Run these commands from th
 ```bash
 python -m pip install -r requirements-cpu.txt
 python demo.py
+python -m navmend.visualize --demo --output outputs/trace.svg
 python -m unittest discover -s tests -v
 ```
 
-The [demo](demo.py) uses synthetic frame IDs and poses. It requires neither Habitat nor benchmark data. The [test suite](tests/test_components.py) includes 13 checks.
+The [demo](demo.py) uses synthetic frame IDs and poses. It requires neither Habitat nor benchmark data. The [test suite](tests/) includes 32 checks.
 
 ### Which views survive an eight-frame budget?
 
@@ -54,6 +59,17 @@ The second example starts with 20 forward steps. Both traces then turn right in 
 | 34 | 0 | **10 · alert** |
 
 The numbers are persistence counts. By default, counting starts no earlier than step 20 and requires at least one forward action in the motion buffer. The monitor pools distinct signals across the available 8-, 12- and 30-step windows. On each eligible step, two or more signal types increase the count by one. Otherwise it decreases by one, down to zero. The same signal in multiple windows counts only once. In this trace the count first reaches the alert threshold at step 34. Other trajectories can trigger at different steps.
+
+![Synthetic rotation trace with a deadlock alert](docs/rotation-demo.svg)
+
+## Evaluate on VLN-CE
+
+Use the [evaluation guide](docs/evaluation.md) for licensed assets and the [environment guide](docs/environment.md) for the GPU stack. With extracted annotations and reference trajectories, a CPU preflight can already check episode coverage and report missing scene files.
+
+```bash
+python -m evaluation.run --dataset r2r --data /path/to/vlnce-data --dry-run
+python -m evaluation.run --dataset rxr --data /path/to/vlnce-data --dry-run
+```
 
 ## Use the components
 

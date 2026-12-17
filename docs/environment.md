@@ -2,7 +2,7 @@
 
 [中文说明](environment.zh-CN.md) · [Back to the README](../README.md)
 
-For the two public components, follow the [CPU quick start](../README.md#quick-start). The remainder of this guide documents the **Linux x86_64** environment behind the full VLN-CE experiments. The evaluation runner, recovery controller, model weights and data are separate from this release.
+For the demo and offline tools, follow the [CPU quick start](../README.md#quick-start). The remainder of this guide documents the **Linux x86_64** environment behind the full VLN-CE experiments. The [public runner](evaluation.md) supports monitoring and sampling comparisons. Automatic recovery, model weights and data are outside this release.
 
 | File | Purpose |
 | --- | --- |

@@ -14,8 +14,14 @@ runs/
 outputs/
 checkpoints/
 training/
-evaluation/
 *.zip
 *.mp4
 *.pem
 *.key
+weights/
+*.glb
+*.navmesh
+*.jsonl
+*.json.gz
+*.npz
+*.onnx

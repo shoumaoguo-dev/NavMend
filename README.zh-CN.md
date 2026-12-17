@@ -6,20 +6,24 @@
 
 一次转向可能让智能体看到指令中提到的门口。连续多次转向也可能让它在同一位置反复观察，却始终没有靠近门口。NavMend关注两个问题。在有限的视觉输入预算下，哪些观测值得保留？当视角不断变化时，如何判断智能体是否仍在向前推进？
 
-本仓库公开两个可独立运行的推理模块。二者都能在CPU上运行，无需训练或加载导航模型。
+公开版提供**R2R-CE和RxR-CE评测入口**。可以固定模型权重与评测回合，对比均匀采样和事件感知采样。两种设置都记录死锁警报，警报不会改变模型的动作序列。
 
-| 模块 | 输入 | 输出 |
-| --- | --- | --- |
-| 事件感知历史保留策略（EHRS） | 按时间顺序排列的RGB观测和已执行动作的文本标签 | 包含当前视角的8帧图像 |
-| 多尺度死锁检测器 | 已执行的动作和动作执行后的位姿 | 触发步、异常类型及各窗口的测量结果 |
+| 代码 | 功能 |
+| --- | --- |
+| [历史选帧](navmend/ehrs.py) · [视觉记忆](navmend/memory.py) | 将动作执行前的图像与实际动作配对，选出含当前观测的8帧RGB图像 |
+| [死锁检测](navmend/monitor.py) · [恢复队列](navmend/recovery.py) | 汇总多尺度动作与位姿证据，另提供按调用方给定顺序分派脱困动作的接口 |
+| [NaVILA接口](navmend/navila.py) | 加载外部权重、构建多模态输入并将生成结果解析为原子动作 |
+| [数据预处理](navmend/datasets.py) · [实验配置](configs/) | 生成固定顺序的回合清单，配置两个数据集的评测参数及检测窗口 |
+| [评测入口](evaluation/run.py) · [回合执行](evaluation/episode.py) · [仿真接口](evaluation/simulator.py) | 在Habitat中执行导航，记录动作、位姿、调用次数与警报 |
+| [指标汇总](evaluation/metrics.py) · [可视化](navmend/visualize.py) | 汇总逐回合成绩，生成包含轨迹、动作、航向与持续性计数的SVG图 |
 
-完整系统将这两个模块接入[NaVILA](https://github.com/AnjieCheng/NaVILA)。本次公开范围限于选帧与检测。恢复控制器、视觉历史重建、导航策略接入、训练代码、模型权重和完整评测程序均未包含在内。
+自动选择脱困方向、触发后的历史重建、训练代码、权重和数据集均未随仓库发布。公开评测可用于比较历史选帧策略，无法直接复现下方完整系统的恢复成绩。
 
 ## 快速开始
 
 | 用途 | 依赖文件 |
 | --- | --- |
-| 运行公开模块、示例与测试 | [requirements-cpu.txt](requirements-cpu.txt)仅需NumPy和Pillow。 |
+| 运行CPU示例、数据检查与测试 | [requirements-cpu.txt](requirements-cpu.txt)仅需NumPy和Pillow。 |
 | 查阅完整实验的Linux评测环境 | [requirements.txt](requirements.txt)列出74项固定版本的依赖。[环境说明](docs/environment.zh-CN.md)另列CUDA、Habitat及兼容性调整。 |
 
 建议在独立的Python 3.10环境中运行示例。进入仓库根目录，执行以下命令。
@@ -27,10 +31,11 @@
 ```bash
 python -m pip install -r requirements-cpu.txt
 python demo.py
+python -m navmend.visualize --demo --output outputs/trace.svg
 python -m unittest discover -s tests -v
 ```
 
-[示例](demo.py)使用合成帧编号和位姿，无需安装Habitat或下载数据集。[测试文件](tests/test_components.py)包含13项检查。
+[示例](demo.py)使用合成帧编号和位姿，无需安装Habitat或下载数据集。[测试目录](tests/)包含32项检查。
 
 ### 8帧预算下保留了哪些画面？
 
@@ -54,6 +59,27 @@ EHRS       [0, 4, 8, 13, 16, 20, 23, 28]
 | 34 | 0 | **10，触发警报** |
 
 默认设置下，检测最早从动作编号20开始，且运动记录中须包含前进动作。检测器在已填满的8、12和30步窗口中汇总异常类型，同类异常只计一次。每个满足检测条件的动作步中，若同时检出至少两类异常，计数加1，否则减1，最低为0。示例中，持续旋转的轨迹在动作编号34处首次达到触发阈值。实际触发时刻随轨迹而变化。
+
+![合成轨迹中的原地转向与死锁警报](docs/rotation-demo.svg)
+
+## 运行评测
+
+从[评测指南](docs/evaluation.md)确认数据目录和NaVILA源码版本，按[环境说明](docs/environment.zh-CN.md)配置GPU环境。已有解压后的标注和参考轨迹时，可在CPU上先检查回合覆盖及场景文件。
+
+```bash
+python -m evaluation.run --dataset r2r --data /path/to/vlnce-data --dry-run
+python -m evaluation.run --dataset rxr --data /path/to/vlnce-data --dry-run
+```
+
+正式评测时，去掉`--dry-run`并指定上游代码目录、权重目录和新的输出目录。下例运行R2R-CE首个回合。改用`--dataset rxr`即可切换到RxR-CE，使用`--history uniform`和独立输出目录即可进行均匀采样对照。省略`--limit 1`可评测所选划分的全部回合。
+
+```bash
+python -m evaluation.run --dataset r2r --data /path/to/vlnce-data --upstream ../NaVILA --model /path/to/navila-llama3-8b-8f --history ehrs --limit 1 --out runs/r2r-smoke
+python -m evaluation.metrics runs/r2r-smoke/results.json
+python -m navmend.visualize --input runs/r2r-smoke/traces/1.jsonl --output runs/r2r-smoke/trace.svg
+```
+
+公开评测在单进程内依次执行所选回合。论文中的RxR-CE实验按回合启动独立进程，二者的耗时不能直接对比。目前已验证真实标注预处理和模拟接口测试，尚未在GPU上完整运行此公开评测程序。
 
 ## 调用方式
 
@@ -80,7 +106,7 @@ assert event is None
 
 ## 完整系统的实验结果
 
-下表来自完整系统在Val-Unseen划分上的评测记录。仓库内的示例仅验证两个模块的行为，无法直接复现下表的导航成绩。
+下表来自完整系统在Val-Unseen划分上的评测记录。公开版关闭自动恢复，下表并非其运行结果。
 
 | 数据集 | 成功回合数 / 总回合数 | SR（%） | SPL（%） | 导航模型权重 |
 | --- | ---: | ---: | ---: | --- |
