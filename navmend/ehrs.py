@@ -69,6 +69,7 @@ def sample_and_pad_images_event_balanced(
     Each history entry pairs the pre-action RGB view with its action string.
     Append the latest frame and the label "current" before calling. The
     reference setting uses eight input frames and up to two turn events.
+    Set max_turn_events=0 to disable event replacement.
     Pass the frame size for black padding when a history is short.
     """
     if actions is None or len(actions) != len(images):
@@ -103,7 +104,7 @@ def sample_and_pad_images_event_balanced(
 
     turn_reps = find_turn_event_representatives(actions)
     turn_reps = [idx for idx in turn_reps if 0 <= idx < n]
-    recent_turn_reps = turn_reps[-max_turn_events:]
+    recent_turn_reps = turn_reps[-max_turn_events:] if max_turn_events > 0 else []
 
     for rep in recent_turn_reps:
         if rep in selected:

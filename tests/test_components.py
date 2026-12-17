@@ -21,6 +21,14 @@ class HistoryTests(unittest.TestCase):
             labels[index] = "turn right"
         self.assertEqual(select_frames(frames, labels), [0, 4, 8, 13, 16, 20, 23, 28])
 
+    def test_zero_event_budget_keeps_uniform_sample(self):
+        frames = list(range(29))
+        labels = ["forward"] * 28 + ["current"]
+        labels[12] = "turn left"
+        self.assertNotEqual(select_frames(frames, labels), select_uniform(frames))
+        self.assertEqual(select_frames(frames, labels, max_turn_events=0),
+                         select_uniform(frames))
+
     def test_short_history_is_left_padded_without_mutating_inputs(self):
         frames = [Image.new("RGB", (2, 1), "white")]
         labels = ["current"]

@@ -1,0 +1,3 @@
+# Demo and unit tests for the two standalone NavMend components. No CUDA or Habitat.
+numpy>=1.23
+Pillow>=9

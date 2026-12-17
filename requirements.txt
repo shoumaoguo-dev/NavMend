@@ -1,0 +1,95 @@
+# NavMend | VLN-CE evaluation environment reference
+# Linux x86_64, CPython 3.10.20, CUDA 12.1. Based on the 2026-12-17 server inventory.
+# Public demo and tests: python -m pip install -r requirements-cpu.txt
+# Evaluation stack: follow docs/environment.md for the Torch installation order,
+# Habitat-Sim / Lab, FlashAttention, s2wrapper and the NumPy compatibility pin.
+# This file documents dependencies. The full evaluator is outside this release.
+
+# PyTorch and the vision-language model
+torch==2.3.0
+torchvision==0.18.0
+transformers==4.37.2
+tokenizers==0.15.2
+huggingface-hub==0.36.2
+accelerate==0.27.2
+peft==0.9.0
+safetensors==0.7.0
+sentencepiece==0.1.99
+einops==0.6.1
+einops-exts==0.0.4
+timm==0.9.12
+shortuuid==1.0.13
+triton==2.3.0
+
+# Model execution and distributed utilities
+deepspeed==0.10.3
+ninja==1.13.0
+hjson==3.1.0
+psutil==7.2.2
+py-cpuinfo==9.0.0
+pydantic==1.10.26
+packaging==26.0
+setuptools==81.0.0
+wheel==0.47.0
+
+# Numerical computing and geometry
+numpy==1.23.5
+scipy==1.15.3
+numba==0.65.1
+llvmlite==0.47.0
+# Compatibility pin for NumPy 1.23.5. The server has 2024.0.13 (requires NumPy >=1.25).
+numpy-quaternion==2023.0.4
+scikit-learn==1.2.2
+
+# VLN-CE, Habitat runtime helpers and alignment metrics
+gym==0.17.3
+pyglet==1.5.0
+cloudpickle==1.6.0
+attrs==26.1.0
+yacs==0.1.8
+networkx==3.4.2
+jsonlines==4.0.0
+lmdb==2.2.0
+msgpack==1.1.2
+msgpack-numpy==0.4.8
+dtw==1.4.0
+fastdtw==0.3.4
+ifcfg==0.24
+gitpython==3.1.50
+
+# Images, video and datasets
+pillow==11.3.0
+opencv-python==4.8.0.74
+imageio==2.37.3
+imageio-ffmpeg==0.6.0
+matplotlib==3.10.9
+decord==0.6.0
+av==17.0.1
+pytorchvideo==0.1.5
+datasets==2.16.1
+pyarrow==24.0.0
+fsspec==2023.10.0
+dill==0.3.7
+multiprocess==0.70.15
+webdataset==0.1.103
+
+# TensorFlow imports from the VLN-CE trainer registry
+tensorflow==2.12.0
+tensorboard==2.12.3
+keras==2.12.0
+protobuf==4.25.9
+jax==0.4.30
+jaxlib==0.4.30
+ml-dtypes==0.5.4
+h5py==3.14.0
+wrapt==1.14.2
+
+# Configuration and logging
+pyyaml==6.0.3
+hydra-core==1.3.2
+omegaconf==2.3.0
+loguru==0.7.3
+tabulate==0.10.0
+tqdm==4.67.3
+requests==2.34.2
+optree==0.19.1
